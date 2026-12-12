@@ -3,4 +3,4 @@ config:
   john-hopkins-url: https://corona.lmao.ninja/v2/jhucsse
 
 server:
-  port: 8081
+  port: 8080

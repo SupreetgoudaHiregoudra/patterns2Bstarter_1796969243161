@@ -9,49 +9,40 @@ import org.springframework.web.client.RestTemplate;
 
 public class RestServiceGenerator {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(RestServiceGenerator.class);
+    private static Logger logger = LoggerFactory.getLogger(RestServiceGenerator.class);
 
-    private static volatile RestTemplate restTemplate;
+    private static RestTemplate restTemplate;
 
     private RestServiceGenerator() {
-        // Prevent object creation from outside this class
     }
 
-    public static RestTemplate GetInstance() {
+    public static synchronized RestTemplate GetInstance() {
 
-        if (restTemplate == null) {
-
-            synchronized (RestServiceGenerator.class) {
-
-                if (restTemplate == null) {
-
-                    restTemplate = new RestTemplateBuilder()
-                            .interceptors((request, body, execution) -> {
-
-                                logger.info(
-                                        "Calling {} {}",
-                                        request.getMethod(),
-                                        request.getURI()
-                                );
-
-                                ClientHttpResponse response =
-                                        execution.execute(request, body);
-
-                                logger.info(
-                                        "Call completed {} {} responded with {}",
-                                        request.getMethod(),
-                                        request.getURI(),
-                                        response.getStatusCode()
-                                );
-
-                                return response;
-                            })
-                            .build();
-                }
-            }
+        // Return the existing RestTemplate object if already initialized
+        if (restTemplate != null) {
+            return restTemplate;
         }
 
+        // Initialize RestTemplate only once
+        restTemplate = new RestTemplateBuilder()
+                .interceptors((request, body, execution) -> {
+                    logger.info(String.format("Calling %s %s",
+                            request.getMethod(), request.getURI()));
+
+                    ClientHttpResponse clientHttpResponse =
+                            execution.execute(request, body);
+
+                    logger.info(String.format(
+                            "Call completed %s %s responded with %s",
+                            request.getMethod(),
+                            request.getURI(),
+                            clientHttpResponse.getStatusCode()));
+
+                    return clientHttpResponse;
+                })
+                .build();
+
+        // Return the newly created RestTemplate object
         return restTemplate;
     }
 }

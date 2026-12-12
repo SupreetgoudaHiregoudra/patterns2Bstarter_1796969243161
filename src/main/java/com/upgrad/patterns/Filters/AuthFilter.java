@@ -1,9 +1,11 @@
+
 package com.upgrad.patterns.Filters;
 
 import com.upgrad.patterns.Authentication.Authenticator;
 import com.upgrad.patterns.Middleware.AuthenticationProcessor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StopWatch;
 
@@ -12,29 +14,61 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
+@Slf4j
 @Configuration
 public class AuthFilter implements Filter {
 
-    private Logger logger = LoggerFactory.getLogger(AuthFilter.class);
-
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException
-    {
-        HttpServletRequest httpRequest = (HttpServletRequest) request;
-        logger.info(String.format("Incoming request for %s %s", httpRequest.getMethod(), httpRequest.getRequestURI()));
+    public void doFilter(
+            ServletRequest request,
+            ServletResponse response,
+            FilterChain chain
+    ) throws IOException, ServletException {
+
+        HttpServletRequest httpRequest =
+                (HttpServletRequest) request;
+
+        HttpServletResponse httpResponse =
+                (HttpServletResponse) response;
+
+        log.info(
+                "Incoming request for {} {}",
+                httpRequest.getMethod(),
+                httpRequest.getRequestURI()
+        );
+
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
 
-        AuthenticationProcessor processor = Authenticator.GetAuthProcessor();
-        boolean authorized = processor.isAuthorized(Authenticator.GetAuthProvider(httpRequest));
-        if(authorized)
-            chain.doFilter(request, response);
-        else {
-            logger.error("Authentication Failed");
-            HttpServletResponse servletResponse = (HttpServletResponse) response;
-            servletResponse.sendError(401, "Authentication headers missing");
+        try {
+            AuthenticationProcessor processor =
+                    Authenticator.GetAuthProcessor();
+
+            boolean authorized = processor.isAuthorized(
+                    Authenticator.GetAuthProvider(httpRequest)
+            );
+
+            if (authorized) {
+                chain.doFilter(request, response);
+            } else {
+                log.error("Authentication failed for {}",
+                        httpRequest.getRequestURI());
+
+                httpResponse.sendError(
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "Invalid or missing authentication credentials"
+                );
+            }
+
+        } finally {
+            stopWatch.stop();
+
+            log.info(
+                    "{} {} completed in {} seconds",
+                    httpRequest.getMethod(),
+                    httpRequest.getRequestURI(),
+                    stopWatch.getTotalTimeSeconds()
+            );
         }
-        stopWatch.stop();
-        logger.info(String.format("%s %s completed in %s sec", httpRequest.getMethod(), httpRequest.getRequestURI(), stopWatch.getTotalTimeSeconds()));
     }
 }

@@ -8,49 +8,59 @@ import org.springframework.stereotype.Service;
 @Service
 public class DiseaseCountFacade {
 
-    private final IndiaDiseaseStatFactory diseaseStatFactory;
+    private IndiaDiseaseStatFactory indiaDiseaseStat;
 
     @Autowired
-    public DiseaseCountFacade(IndiaDiseaseStatFactory diseaseStatFactory) {
-        this.diseaseStatFactory = diseaseStatFactory;
+    public DiseaseCountFacade(IndiaDiseaseStatFactory indiaDiseaseStat) {
+        this.indiaDiseaseStat = indiaDiseaseStat;
     }
 
+    // Get disease count using DiseaseSh strategy
     public Object getDiseaseShCount() {
-        return diseaseStatFactory
+
+        Object response = indiaDiseaseStat
                 .GetInstance(SourceType.DiseaseSh)
                 .GetActiveCount();
+
+        return response;
     }
 
+    // Get disease count using John Hopkins strategy
     public Object getJohnHopkinCount() {
-        return diseaseStatFactory
+
+        Object response = indiaDiseaseStat
                 .GetInstance(SourceType.JohnHopkins)
                 .GetActiveCount();
+
+        return response;
     }
 
+    // Calculate infected ratio
     public Object getInfectedRatio(String sourceType)
             throws IllegalArgumentException {
 
         try {
-            SourceType selectedSource = SourceType.valueOf(sourceType);
+            Float population = 900000000F;
 
-            String activeCount = diseaseStatFactory
-                    .GetInstance(selectedSource)
-                    .GetActiveCount();
+            SourceType sourceEnum = SourceType.valueOf(sourceType);
 
-            float population = 900000000F;
-            float infectedPercentage =
-                    (Float.parseFloat(activeCount) / population) * 100;
-
-            return String.format("%.3f", infectedPercentage);
-
-        } catch (Exception exception) {
-            throw new IllegalArgumentException(
-                    String.format(
-                            "Invalid source type specified. Available source type (%s, %s)",
-                            SourceType.DiseaseSh,
-                            SourceType.JohnHopkins
-                    )
+            Float active = Float.valueOf(
+                    indiaDiseaseStat.GetInstance(sourceEnum).GetActiveCount()
             );
+
+            Float percent = Float.valueOf(active / population);
+
+            return String.format("%.3f", percent * 100);
+
+        } catch (Exception e) {
+
+            String message = String.format(
+                    "Invalid source type specified. Available source type (%s, %s)",
+                    SourceType.DiseaseSh,
+                    SourceType.JohnHopkins
+            );
+
+            throw new IllegalArgumentException(message);
         }
     }
 }

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.upgrad.patterns.Config.RestServiceGenerator;
 import com.upgrad.patterns.Entity.JohnHopkinResponse;
 import com.upgrad.patterns.Interfaces.IndianDiseaseStat;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,8 +19,7 @@ import java.util.Arrays;
 @Service
 public class JohnHopkinsStrategy implements IndianDiseaseStat {
 
-	private static final Logger logger =
-			LoggerFactory.getLogger(JohnHopkinsStrategy.class);
+	private Logger logger = LoggerFactory.getLogger(JohnHopkinsStrategy.class);
 
 	private RestTemplate restTemplate;
 
@@ -36,43 +34,40 @@ public class JohnHopkinsStrategy implements IndianDiseaseStat {
 	public String GetActiveCount() {
 
 		try {
+			// Get the response from the JSON file
 			JohnHopkinResponse[] responses = getJohnHopkinResponses();
 
+			// Filter records where country is India
+			// Extract confirmed cases and calculate their sum
 			Float totalConfirmed = Arrays.stream(responses)
-					.filter(response ->
-							"India".equals(response.getCountry()))
-					.map(response ->
-							response.getStats().getConfirmed())
+					.filter(response -> "India".equals(response.getCountry()))
+					.map(response -> response.getStats().getConfirmed())
 					.reduce(0.0f, Float::sum);
 
+			// Round the result to 0 decimal places
 			return String.valueOf(Math.round(totalConfirmed));
 
-		} catch (Exception exception) {
+		} catch (Exception e) {
+			// Log the error
+			logger.error("Error while fetching John Hopkins response", e);
 
-			logger.error(
-					"Error while fetching John Hopkins response",
-					exception
-			);
-
+			// Return null if an error occurs
 			return null;
 		}
 	}
 
-	private JohnHopkinResponse[] getJohnHopkinResponses()
-			throws IOException {
+	private JohnHopkinResponse[] getJohnHopkinResponses() throws IOException {
 
 		ObjectMapper objectMapper = new ObjectMapper();
 
-		ClassPathResource resource =
-				new ClassPathResource("JohnHopkins.json");
+		ClassPathResource resource = new ClassPathResource("JohnHopkins.json");
 
 		try (InputStream inputStream = resource.getInputStream()) {
 
-			JohnHopkinResponse response =
-					objectMapper.readValue(
-							inputStream,
-							JohnHopkinResponse.class
-					);
+			JohnHopkinResponse response = objectMapper.readValue(
+					inputStream,
+					JohnHopkinResponse.class
+			);
 
 			return new JohnHopkinResponse[]{response};
 		}

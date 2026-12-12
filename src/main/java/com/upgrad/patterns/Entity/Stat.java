@@ -1,3 +1,4 @@
+
 package com.upgrad.patterns.Entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -20,8 +21,4 @@ public class Stat {
 
     @JsonProperty("recovered")
     private Integer recovered;
-
-    public Float getConfirmed() {
-        return this.confirmed;
-    }
 }
